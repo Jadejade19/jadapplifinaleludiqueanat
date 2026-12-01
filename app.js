@@ -65,7 +65,12 @@ let FLAGS = load(K_FLAG, {});      // id -> date
 // Module MSP (kiné) : progression à part (jamais mélangée aux QCM d'anatomie), mais l'XP, les animaux, les enfants et les croquettes sont communs
 const K_MSP = "revanat-msp-v1"; let MSPP = load(K_MSP, {}); // id de question MSP -> { r, n, ok, f, t }
 const mspOk = () => { let n = 0; for (const id in MSPP) n += MSPP[id].ok || 0; return n; };
-function mspLoad() { if (mspLoad.p) return mspLoad.p; mspLoad.p = Promise.all(["msp-data", "msp-patients"].map(loadPack)).then(() => loadPack("msp-data-otr")).then(() => loadPack("msp-data-otr2")).then(() => loadPack("msp-data-otr3")).then(() => loadPack("msp-data-otr4")).then(() => loadPack("msp")).then(() => render()).catch(() => { mspLoad.p = null; MSG = "Le module MSP n'a pas pu se charger : vérifie ta connexion internet."; location.hash = "#/g"; }); return mspLoad.p; }
+// Packs MSP facultatifs : chargés s'ils sont présents, ignorés sinon.
+const MSP_OPT = ["respi-bases", "respi-ventil", "respi-techniques", "respi-chroniques", "respi-aigus", "respi-pedia", "geria-base", "geria-ortho", "neuro-methodes", "neuro-mouvement", "neuro-sep-peri", "neuro-sep-peri2", "neuro-central", "neuro-central2", "otr-rachis", "otr-rachis2", "otr-membres-sup", "otr-membres-sup2", "otr-membres-inf", "otr-membres-inf2", "otr-trauma", "otr-trauma2", "sport-plus", "sport-plus2", "transv", "transv2", "cas-liste"].map(x => "msp-data-" + x);
+// Section « Kiné ortho » (cours de Mme Desmet) : séparée de l'anatomie et de la MSP ; récompenses communes
+const K_ORTHO = "revanat-ortho-v1"; let ORTP = load(K_ORTHO, {});
+function orthoLoad() { if (orthoLoad.p) return orthoLoad.p; orthoLoad.p = Promise.all(["gen", "cerv", "lomb"].map(z => loadPack("ortho/ortho-data-" + z).catch(() => {}))).then(() => loadPack("ortho/ortho")).then(() => render()).catch(() => { orthoLoad.p = null; MSG = "La section ortho n'a pas pu se charger : vérifie ta connexion internet."; location.hash = "#/g"; }); return orthoLoad.p; }
+function mspLoad() { if (mspLoad.p) return mspLoad.p; mspLoad.p = Promise.all(["msp-data", "msp-patients"].map(loadPack)).then(() => loadPack("msp-data-otr")).then(() => loadPack("msp-data-otr2")).then(() => loadPack("msp-data-otr3")).then(() => loadPack("msp-data-otr4")).then(() => loadPack("msp-data-respi-mk1")).then(() => MSP_OPT.reduce((pr, f) => pr.then(() => loadPack(f).catch(() => {})), Promise.resolve())).then(() => loadPack("msp")).then(() => render()).catch(() => { mspLoad.p = null; MSG = "Le module MSP n'a pas pu se charger : vérifie ta connexion internet."; location.hash = "#/g"; }); return mspLoad.p; }
 const K_OVR = "revanat-corrections-v1"; let OVR = load(K_OVR, {}); // corrections manuelles
 const applyOvr = () => { for (const id in OVR) { const q = BY_ID[id]; if (q) { q.q = OVR[id].q; q.a = OVR[id].a; if (q.m) { q.m = q.a.split(" ; "); q.d = q.d.filter(x => !q.m.includes(x)); } else q.d = q.d.filter(x => x !== q.a); } } };
 applyOvr();
@@ -630,7 +635,8 @@ function viewTab(tab) {
     <div class="range"><input id="len" type="range" min="5" max="100" step="5" value="${Math.min(len, 100)}" data-set="len"><output id="lenOut">${len >= 100 ? "Tous" : len}</output></div>
     <div class="small">Tout à droite = toutes les questions de la case choisie.</div></section>
   <a class="btn primary revbtn" href="#/rev/${t.id}">📖 Révision : cours${t.id === "nerf" ? " (et l'explorateur vertèbre → nerfs)" : t.id === "g" ? " de toutes les structures" : ""}</a>
-  ${t.id === "g" && !SET.noMsp ? `<a class="card mspentry" href="#/msp"><span class="ri">🩺</span><span><b>Révisions MSP (kiné)</b><span class="small">Pathologies, QCM, cas cliniques et simulations d'examen. Progression séparée de l'anatomie ; animaux, enfants, croquettes et XP gagnés en commun.</span></span><span class="go" aria-hidden="true">›</span></a>` : ""}`;
+  ${t.id === "g" && !SET.noMsp ? `<a class="card mspentry" href="#/msp"><span class="ri">🩺</span><span><b>Révisions MSP (kiné)</b><span class="small">Pathologies, QCM, cas cliniques et simulations d'examen. Progression séparée de l'anatomie ; animaux, enfants, croquettes et XP gagnés en commun.</span></span><span class="go" aria-hidden="true">›</span></a>` : ""}
+  ${t.id === "g" ? `<a class="card mspentry" href="#/ortho"><span class="ri">🦴</span><span><b>Kiné ortho (cours de Mme Desmet)</b><span class="small">Cours complet, pathologies, QCM par zone, questions d'examen et cas. Progression séparée ; récompenses communes.</span></span><span class="go" aria-hidden="true">›</span></a>` : ""}`;
 }
 
 // ---------- « Déjà eu bon » : 0 = toutes, 1 = eu bon directement, n ≥ 2 = ratées au moins n − 1 fois ----------
@@ -1205,11 +1211,12 @@ function render() {
     else if (p0 === "widget") { title = "Widget"; html = viewWidget(); }
     else if (p0 === "reglages") { title = "Réglages"; html = viewSettings(); }
     else if (p0 === "msp") { title = "MSP"; if (window.MSPV) { const r = MSPV.view(route().slice(1)); title = r.title || "MSP"; html = r.html; } else { mspLoad(); html = `<div class="card">Chargement du module MSP… <span class="small">(il faut une connexion internet la première fois)</span></div>`; } }
+    else if (p0 === "ortho") { title = "Kiné ortho"; if (window.ORTHOV) { const r = ORTHOV.view(route().slice(1)); title = r.title || "Kiné ortho"; html = r.html; } else { orthoLoad(); html = `<div class="card">Chargement du cours de kiné ortho… <span class="small">(il faut une connexion internet la première fois)</span></div>`; } }
     else { tab = p0 = "g"; html = viewTab("g"); }
   } catch (e) { console.error(e); html = `<div class="card">Erreur : ${esc(e.message)} <a href="#/g">Accueil</a></div>`; }
   renderTabs(tab, p0 === "rev" ? "rev/" : "");
   $("#app").innerHTML = html; $("#title").textContent = title; document.body.classList.toggle("inquiz", p0 === "quiz" && !!SESSION && SESSION.pos < SESSION.ids.length);
-  const nav = TABS.some(t => t.id === p0) || p0 === "quiz" || p0 === "msp" ? "g" : ["rev", "fiche", "fiches", "vert", "nx"].includes(p0) ? "fiches" : p0 === "widget" ? "reglages" : p0;
+  const nav = TABS.some(t => t.id === p0) || p0 === "quiz" || p0 === "msp" || p0 === "ortho" ? "g" : ["rev", "fiche", "fiches", "vert", "nx"].includes(p0) ? "fiches" : p0 === "widget" ? "reglages" : p0;
   document.querySelectorAll(".bottom-nav a").forEach(a => a.classList.toggle("active", a.dataset.n === nav));
   if (p0 === "reglages") offlineInfo();
   fitStage(); parkStart(); offCard(); fitStage(); hydrateImgs(); hydrateArts(); LAST = location.hash;
@@ -1334,7 +1341,7 @@ const ACT = {
   flagQuiz: () => startSession(null, "todo", Object.keys(FLAGS).filter(id => BY_ID[id]), "Questions signalées"),
   copyFlags: async () => { const txt = Object.keys(FLAGS).map(id => BY_ID[id]).filter(Boolean).map(q => `- [${q.id}] ${q.q} → ${q.a}`).join("\n"); try { await navigator.clipboard.writeText(txt); MSG = "Liste copiée : tu peux la coller dans un message."; } catch { MSG = "Copie impossible sur ce navigateur."; } render(); },
   export: () => {
-    const data = { app: "revisions-anat", version: 2, exportedAt: new Date().toISOString(), progress: PROG, flags: FLAGS, corrections: OVR, body: BODY, pet: PET, daily: DAILY, tableaux: TAB, garderobe: WARD, settings: SET, msp: MSPP };
+    const data = { app: "revisions-anat", version: 2, exportedAt: new Date().toISOString(), progress: PROG, flags: FLAGS, corrections: OVR, body: BODY, pet: PET, daily: DAILY, tableaux: TAB, garderobe: WARD, settings: SET, msp: MSPP, ortho: ORTP };
     const nm = `revisions-anat-progression-${todayKey()}.json`, txt = JSON.stringify(data);
     if (IOS) try { const f = new File([txt], nm, { type: "application/json" }); if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f] }).then(() => { MSG = "Progression exportée."; render(); }).catch(() => {}); return; } } catch {}
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "application/json" })); a.download = nm;
@@ -1368,7 +1375,7 @@ document.addEventListener("change", async e => {
     if (!data || data.app !== "revisions-anat" || !data.progress || typeof data.progress !== "object") throw new Error("ce n'est pas un export de Révisions anat");
     if (!confirm("Remplacer ta progression actuelle par celle de ce fichier ?")) return;
     save(K_PROG, data.progress); save(K_FLAG, data.flags || {}); save(K_OVR, data.corrections || {});
-    if (data.msp) save(K_MSP, data.msp); if (data.body) save(K_BODY, data.body); if (data.pet) save(K_PET, data.pet); if (data.daily) save(K_DAILY, data.daily); if (data.tableaux) save(K_TAB, data.tableaux); if (data.garderobe) save(K_WARD, data.garderobe); if (data.settings) save(K_SET, data.settings);
+    if (data.msp) save(K_MSP, data.msp); if (data.ortho) save(K_ORTHO, data.ortho); if (data.body) save(K_BODY, data.body); if (data.pet) save(K_PET, data.pet); if (data.daily) save(K_DAILY, data.daily); if (data.tableaux) save(K_TAB, data.tableaux); if (data.garderobe) save(K_WARD, data.garderobe); if (data.settings) save(K_SET, data.settings);
     save(K_SESS, null); save(K_SEEN, null); location.reload(); return;
   } catch (err) { MSG = "Import impossible : " + err.message; }
   render();

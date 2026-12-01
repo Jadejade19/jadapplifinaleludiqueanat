@@ -53,10 +53,17 @@
     { k: "echarpe", t: "choix", g: "Aides et appareillage", label: "Écharpe / attelle du membre supérieur", opts: { D: "bras droit", G: "bras gauche" }, help: "" },
     { k: "attelleGenou", t: "choix", g: "Aides et appareillage", label: "Attelle de genou", opts: { D: "genou droit", G: "genou gauche" }, help: "" },
     { k: "minerve", t: "bool", g: "Aides et appareillage", label: "Minerve / collier cervical", help: "" },
-    { k: "o2", t: "bool", g: "Respiratoire", label: "Lunettes à oxygène", help: "" },
     { k: "intube", t: "bool", g: "Respiratoire", label: "Intubé / ventilé", help: "Sonde d'intubation reliée au respirateur." },
     { k: "dyspnee", t: "bool", g: "Respiratoire", label: "Dyspnée", help: "Souffle court (lignes de respiration)." },
     { k: "toux", t: "bool", g: "Respiratoire", label: "Toux / encombrement", help: "" },
+    { k: "o2", t: "choix", g: "Respiratoire", label: "Oxygène / interface", opts: { lunettes: "lunettes à O2", masque: "masque simple", reservoir: "masque à réservoir", venturi: "masque Venturi", optiflow: "Optiflow (haut débit)", vni: "masque de VNI (CPAP / BiPAP)" }, help: "Lunettes, masques et VNI : la couleur et la forme changent selon l'interface." },
+    { k: "trach", t: "bool", g: "Respiratoire", label: "Trachéotomie (canule)", help: "Canule trachéale à la base du cou." },
+    { k: "drain", t: "choix", g: "Respiratoire", label: "Drain thoracique", opts: { D: "côté droit", G: "côté gauche" }, help: "Drain sur la ligne axillaire, relié à un bocal (pneumothorax, post-op thoracique)." },
+    { k: "cyanose", t: "bool", g: "Respiratoire", label: "Cyanose", help: "Lèvres et extrémités bleutées (hypoxémie)." },
+    { k: "tirage", t: "bool", g: "Respiratoire", label: "Tirage / signes de lutte", help: "Creusement sus-sternal et intercostal à l'inspiration." },
+    { k: "tonneau", t: "bool", g: "Respiratoire", label: "Thorax distendu (en tonneau)", help: "Distension thoracique de l'emphysème / BPCO." },
+    { k: "levres", t: "bool", g: "Respiratoire", label: "Expiration à lèvres pincées", help: "Lèvres pincées pour freiner l'expiration (emphysémateux)." },
+    { k: "bebe", t: "bool", g: "Général", label: "Nourrisson", help: "Dessin d'un nourrisson (bronchiolite, pédiatrie)." },
     { k: "fatigue", t: "bool", g: "Général", label: "Fatigue", help: "Batterie presque vide." },
     { k: "anxiete", t: "bool", g: "Général", label: "Anxiété / peur de tomber", help: "Gouttes de sueur, sourcils inquiets." },
     { k: "oedeme", t: "zones", g: "Peau et trophicité", label: "Œdème", help: "Zone gonflée bleutée." },
@@ -132,7 +139,13 @@
     if (a.tetra) o += `<path d="M${cx - 14} ${cy - 30}l0-8l-3 3M${cx - 14} ${cy - 38}l3 3M${cx + 14} ${cy - 38}l0 8l-3-3M${cx + 14} ${cy - 30}l3-3" stroke="#2f9a8a" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
     if (a.nystagmus) o += `<path d="M${cx - 15} ${cy - 7}h6M${cx - 15} ${cy - 7}l2-2M${cx - 9} ${cy - 7}l-2 2M${cx + 9} ${cy - 7}h6M${cx + 9} ${cy - 7}l2-2M${cx + 15} ${cy - 7}l-2 2" stroke="#2f80ed" stroke-width="1.4" stroke-linecap="round"/>`;
     if (a.intube) o += `<path d="M${cx} ${cy + 10}q14 4 34 0q20-4 34 10" fill="none" stroke="#7fc4e8" stroke-width="4" stroke-linecap="round"/><rect x="${cx + 62}" y="${cy + 6}" width="22" height="16" rx="3" fill="#dfe8f5" stroke="#7d93b8" stroke-width="1.5"/>`;
-    if (a.o2) o += `<path d="M${cx - 6} ${cy + 5}q-14 4-22 26M${cx + 6} ${cy + 5}q14 4 22 26" fill="none" stroke="#7fc4e8" stroke-width="2"/><circle cx="${cx - 4}" cy="${cy + 5}" r="1.6" fill="#7fc4e8"/><circle cx="${cx + 4}" cy="${cy + 5}" r="1.6" fill="#7fc4e8"/>`;
+    if (a.cyanose) o += `<ellipse cx="${cx}" cy="${cy + 10}" rx="8" ry="3.5" fill="#5b6fd6" opacity=".75"/>`;
+    if (a.levres) o += `<path d="M${cx - 4} ${cy + 10}h8" stroke="${C.line}" stroke-width="3" stroke-linecap="round"/><path d="M${cx + 9} ${cy + 10}h8M${cx + 9} ${cy + 13}h5" stroke="#7fc4e8" stroke-width="1.6" stroke-linecap="round"/>`;
+    const o2 = a.o2 === true ? "lunettes" : a.o2;
+    if (o2 === "lunettes" || o2 === "optiflow") { const w = o2 === "optiflow" ? 3.5 : 2, col = o2 === "optiflow" ? "#4aa3d8" : "#7fc4e8"; o += `<path d="M${cx - 6} ${cy + 5}q-14 4-22 26M${cx + 6} ${cy + 5}q14 4 22 26" fill="none" stroke="${col}" stroke-width="${w}"/><circle cx="${cx - 4}" cy="${cy + 5}" r="${w}" fill="${col}"/><circle cx="${cx + 4}" cy="${cy + 5}" r="${w}" fill="${col}"/>`; if (o2 === "optiflow") o += `<rect x="${cx + 26}" y="${cy + 26}" width="14" height="10" rx="3" fill="#dff1ff" stroke="#4aa3d8"/>`; }
+    if (o2 === "masque" || o2 === "reservoir" || o2 === "venturi") { const col = o2 === "venturi" ? "#7ccf8a" : "#9fd3ef"; o += `<path d="M${cx - 11} ${cy - 1}q11-6 22 0l-2 18q-9 6-18 0z" fill="${col}" opacity=".7" stroke="#5aa9d6" stroke-width="1.5"/><path d="M${cx - 11} ${cy + 2}l-12-4M${cx + 11} ${cy + 2}l12-4" stroke="#5aa9d6" stroke-width="1.2"/>`; if (o2 === "reservoir") o += `<path d="M${cx - 9} ${cy + 20}q9 18 18 0z" fill="#cfe9f8" stroke="#5aa9d6" stroke-width="1.4"/>`; if (o2 === "venturi") o += `<rect x="${cx - 4}" y="${cy + 17}" width="8" height="9" rx="2" fill="#2e8b57"/>`; }
+    if (o2 === "vni") o += `<path d="M${cx - 15} ${cy - 10}q15-8 30 0l-1 26q-14 9-28 0z" fill="#e6f2fb" opacity=".85" stroke="#3a6fb0" stroke-width="2"/><path d="M${cx - 15} ${cy - 4}l-9-8M${cx + 15} ${cy - 4}l9-8M${cx - 14} ${cy + 10}l-10 4M${cx + 14} ${cy + 10}l10 4" stroke="#3a6fb0" stroke-width="2"/><path d="M${cx} ${cy + 22}q2 14 26 20" fill="none" stroke="#3a6fb0" stroke-width="4"/>`;
+    if (a.trach) o += `<rect x="${cx - 8}" y="${cy + 27}" width="16" height="6" rx="2" fill="#fff" stroke="#5d86c2" stroke-width="1.5"/><circle cx="${cx}" cy="${cy + 30}" r="2.2" fill="#5d86c2"/>`;
     return o;
   }
   function painMark(d, Z) {
@@ -145,7 +158,7 @@
     return `<circle cx="${x}" cy="${y}" r="8" fill="${k.c}" opacity=".9"/><path d="M${x} ${y - 13}v-4M${x + 11} ${y - 6}l3-2M${x - 11} ${y - 6}l-3-2" stroke="${k.c}" stroke-width="2" stroke-linecap="round"/>`;
   }
   function scar(c, Z) {
-    const p = Z[c.zone]; if (!p) return ""; const [x, y] = p, L = c.long || 22, v = c.horiz;
+    const p = Z[c.zone]; if (!p) return ""; const [x, y] = p, L = typeof c.long === "number" ? c.long : (c.long ? 34 : 22), v = c.horiz;
     if (c.recent) return `<rect x="${x - (v ? L / 2 + 3 : 6)}" y="${y - (v ? 6 : L / 2 + 3)}" width="${v ? L + 6 : 12}" height="${v ? 12 : L + 6}" rx="3" fill="#fbf3e4" stroke="#c9b48c" stroke-width="1.4"/><path d="M${x - 3} ${y - 3}l6 6M${x + 3} ${y - 3}l-6 6" stroke="#d9c7a3" stroke-width="1.2"/>`;
     const d = v ? `M${x - L / 2} ${y}h${L}` : `M${x} ${y - L / 2}v${L}`; let st = "";
     for (let i = -L / 2 + 4; i < L / 2; i += 5) st += v ? `M${x + i} ${y - 3}v6` : `M${x - 3} ${y + i}h6`;
@@ -171,6 +184,19 @@
     if (a.tetra) s += `<rect x="20" y="8" width="160" height="250" rx="10" fill="${C.hemi}"/>`;
     else if (a.hemi) s += `<rect x="${a.hemi === "D" ? 20 : 100}" y="8" width="80" height="250" rx="10" fill="${C.hemi}"/>`;
     if (a.hlh) { const hy = fau ? 78 : 38; s += `<path d="M100 ${hy}L${a.hlh === "D" ? 22 : 178} ${hy - 26}A80 80 0 0 ${a.hlh === "D" ? 0 : 1} ${a.hlh === "D" ? 22 : 178} ${hy + 26}z" fill="#2c2c3a" opacity=".45"/><text x="${a.hlh === "D" ? 40 : 160}" y="${hy + 4}" text-anchor="middle" font-size="9" font-weight="800" fill="#fff">HLH</text>`; }
+    if (a.bebe) { // nourrisson assis : grosse tête, petit corps, couche
+      s += `<ellipse cx="100" cy="236" rx="46" ry="16" fill="#cfe3f5"/><path d="M66 228q-6 22 14 26h40q20-4 14-26z" fill="#fff" stroke="#c9d6e6" stroke-width="2"/>`;
+      s += `<path d="M70 150q30-14 60 0l6 70q-36 12-72 0z" fill="#ffd9e6" stroke="#e8a9c0" stroke-width="2.5"/><path d="M72 162q-18 18-12 44M128 162q18 18 12 44" fill="none" stroke="#ffd9e6" stroke-width="13" stroke-linecap="round"/><circle cx="60" cy="208" r="7" fill="${C.skin}"/><circle cx="140" cy="208" r="7" fill="${C.skin}"/>`;
+      s += `<g transform="translate(100 98) scale(1.75) translate(-100 -38)">${face({ ...a, intube: false, regard: "" })}</g><path d="M68 72q32-34 64 0" fill="none" stroke="${C.hair}" stroke-width="3"/>`;
+      const Zb = { ...Z, thorax: [100, 168], abdomen: [100, 200], tete: [100, 90] };
+      for (const d of a.douleurs || []) s += painMark(d, Zb);
+      if (a.tirage) s += `<path d="M95 142q5 6 10 0" fill="none" stroke="#c0392b" stroke-width="2"/><path d="M82 168q4 3 8 0M110 168q4 3 8 0M82 176q4 3 8 0M110 176q4 3 8 0" fill="none" stroke="#c0392b" stroke-width="1.6"/>`;
+      if (a.dyspnee) s += `<path d="M150 70q8-2 12 2M152 78q10-1 16 4M150 86q8 1 12 6" fill="none" stroke="#7fc4e8" stroke-width="2" stroke-linecap="round"/>`;
+      if (a.toux) s += `<text x="150" y="${a.dyspnee ? 108 : 80}" font-size="11" font-weight="800" fill="#7f8c8d">khr !</text>`;
+      if (a.fatigue) s += `<g transform="translate(14 10)"><rect width="26" height="13" rx="3" fill="#fff" stroke="#7f8c8d" stroke-width="1.5"/><rect x="26" y="4" width="3" height="5" fill="#7f8c8d"/><rect x="2" y="2" width="6" height="9" rx="1" fill="#e74c3c"/></g>`;
+      if (a.cyanose) s += `<circle cx="60" cy="208" r="5" fill="#5b6fd6" opacity=".55"/><circle cx="140" cy="208" r="5" fill="#5b6fd6" opacity=".55"/>`;
+      return s + `</svg>`;
+    }
     // jambes (assis au fauteuil : le haut du corps descend de 40)
     const dy = fau ? 40 : 0, LD = fau ? seatedLeg("D", a) : leg("D", a), LG = fau ? seatedLeg("G", a) : leg("G", a);
     s += LD.svg + LG.svg;
@@ -192,6 +218,10 @@
     for (const c of a.cicatrices || []) s += scar(c, Zd);
     for (const z of a.oedeme || []) if (Zd[z]) s += `<ellipse cx="${Zd[z][0]}" cy="${Zd[z][1]}" rx="12" ry="9" fill="#7fb3ff" opacity=".45" stroke="#4f86d9" stroke-width="1.2"/>`;
     for (const z of a.escarre || []) if (Zd[z]) s += `<circle cx="${Zd[z][0]}" cy="${Zd[z][1]}" r="5" fill="#c0392b" stroke="#fff" stroke-width="1.2"/>`;
+    if (a.tonneau && !a.bebe) s += `<path d="M74 ${84 + dy}q-6 30 2 58M126 ${84 + dy}q6 30-2 58" fill="none" stroke="#2f9a8a" stroke-width="1.8" stroke-dasharray="3 3"/><path d="M70 ${110 + dy}h-10M130 ${110 + dy}h10" stroke="#2f9a8a" stroke-width="1.8" marker-end="url(#mspArr)"/>`;
+    if (a.tirage) { const [tx, ty2] = a.bebe ? [100, 142] : [100, 74 + dy]; s += `<path d="M${tx - 5} ${ty2}q5 6 10 0" fill="none" stroke="#c0392b" stroke-width="2"/><path d="M${tx - 18} ${ty2 + 14}q4 3 8 0M${tx + 10} ${ty2 + 14}q4 3 8 0M${tx - 18} ${ty2 + 22}q4 3 8 0M${tx + 10} ${ty2 + 22}q4 3 8 0" fill="none" stroke="#c0392b" stroke-width="1.6"/>`; }
+    if (a.drain && !a.bebe) { const dx = a.drain === "D" ? 78 : 122, sd = a.drain === "D" ? -1 : 1; s += `<circle cx="${dx}" cy="${118 + dy}" r="3" fill="#fff" stroke="#c0392b" stroke-width="1.5"/><path d="M${dx} ${118 + dy}q${30 * sd} 10 ${40 * sd} 70" fill="none" stroke="#e8a0a0" stroke-width="3"/><rect x="${dx + 30 * sd - 9}" y="${200 + dy - (dy ? 30 : 0)}" width="20" height="26" rx="3" fill="#f7e4e4" stroke="#c0392b" stroke-width="1.4"/><path d="M${dx + 30 * sd - 7} ${214 + dy - (dy ? 30 : 0)}h16" stroke="#c0392b" stroke-width="1"/>`; }
+    if (a.cyanose) { const hs = a.bebe ? [] : [A.hand, B.hand]; for (const h of hs) s += `<circle cx="${h[0]}" cy="${h[1] + dy}" r="5" fill="#5b6fd6" opacity=".55"/>`; }
     for (const d of a.douleurs || []) s += painMark(d, Zd);
     if (a.aphasie) s += `<path d="M130 6h60a6 6 0 0 1 6 6v18a6 6 0 0 1-6 6h-44l-10 8l2-8h-8a6 6 0 0 1-6-6v-18a6 6 0 0 1 6-6z" fill="#fff" stroke="#8e44ad" stroke-width="1.5"/><text x="160" y="27" text-anchor="middle" font-size="13" font-weight="700" fill="#8e44ad">?!#…</text>`;
     if (a.dysarthrie && !a.aphasie) s += `<path d="M130 6h60a6 6 0 0 1 6 6v18a6 6 0 0 1-6 6h-44l-10 8l2-8h-8a6 6 0 0 1-6-6v-18a6 6 0 0 1 6-6z" fill="#fff" stroke="#2f80ed" stroke-width="1.5"/><text x="160" y="26" text-anchor="middle" font-size="11" font-weight="700" fill="#2f80ed">pa · ro · le</text>`;
@@ -210,7 +240,7 @@
     for (const x of ATTRS) {
       const v = a[x.k]; if (!v || (Array.isArray(v) && !v.length)) continue;
       if (x.t === "bool") out.push(x.label);
-      else if (x.t === "choix") out.push(`${x.label} : ${x.opts[v] || v}`);
+      else if (x.t === "choix") out.push(`${x.label} : ${x.opts[v === true ? Object.keys(x.opts)[0] : v] || v}`);
       else if (x.t === "zones") out.push(`${x.label} : ${v.map(z => ZLABEL[z] || z).join(", ")}`);
       else if (x.t === "cicatrices") v.forEach(c => out.push(`Cicatrice ${c.recent ? "récente (pansement)" : "ancienne"} : ${ZLABEL[c.zone] || c.zone}${c.note ? ` (${c.note})` : ""}`));
       else if (x.t === "douleurs") v.forEach(d => out.push(`<span class="pdot" style="background:${(PAIN[d.type] || PAIN.mecanique).c}"></span>Douleur ${d.type} : ${ZLABEL[d.zone] || d.zone}${d.eva != null ? ` (EVA ${d.eva}/10)` : ""}`));
